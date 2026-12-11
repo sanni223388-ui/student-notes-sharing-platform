@@ -1,0 +1,11 @@
+import { useEffect, useState } from "react";
+import { ShieldCheck, FileText, Users, Trash2, Download } from "lucide-react";
+import api from "../api";
+
+export default function Admin() {
+  const [notes,setNotes]=useState([]); const [error,setError]=useState("");
+  const load=()=>api.get("/notes/admin/all").then(r=>setNotes(r.data.notes)).catch(e=>setError(e.response?.data?.message||"Unable to load admin data."));
+  useEffect(()=>{load();},[]);
+  const remove=async id=>{if(!confirm("Remove this note?"))return;try{await api.delete(`/notes/${id}`);setNotes(notes.filter(n=>n._id!==id));}catch(e){alert(e.response?.data?.message||"Delete failed.");}};
+  return <div className="page-stack"><section className="page-title-row"><div><span className="eyebrow">PLATFORM CONTROL</span><h1>Admin dashboard</h1><p className="muted">Review shared resources and keep the library useful for everyone.</p></div><span className="admin-pill"><ShieldCheck size={16}/> Administrator</span></section><div className="stats-grid"><div className="stat-card"><span className="stat-icon purple"><FileText/></span><div><small>Total resources</small><strong>{notes.length}</strong></div></div><div className="stat-card"><span className="stat-icon mint"><Download/></span><div><small>Total downloads</small><strong>{notes.reduce((s,n)=>s+(n.downloads||0),0)}</strong></div></div><div className="stat-card"><span className="stat-icon peach"><Users/></span><div><small>Contributors</small><strong>{new Set(notes.map(n=>n.uploadedBy?._id)).size}</strong></div></div></div><section className="panel"><div className="section-heading compact"><div><h2>All uploaded notes</h2><p className="muted">Remove content that does not belong in the learning library.</p></div></div>{error&&<div className="alert-error">{error}</div>}<div className="table-wrap"><table><thead><tr><th>Resource</th><th>Uploaded by</th><th>Semester</th><th>Downloads</th><th>Action</th></tr></thead><tbody>{notes.map(n=><tr key={n._id}><td><b>{n.title}</b><small>{n.subject}</small></td><td>{n.uploadedBy?.name||"—"}</td><td>{n.semester}</td><td>{n.downloads||0}</td><td><button className="icon-button danger-icon" onClick={()=>remove(n._id)} title="Delete"><Trash2 size={16}/></button></td></tr>)}</tbody></table>{!notes.length&&!error&&<div className="empty-inline">No notes have been uploaded yet.</div>}</div></section></div>;
+}
